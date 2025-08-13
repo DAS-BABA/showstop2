@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout | ShowStop</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="styles/main.css" rel="stylesheet">
+    <link rel="icon" type="image/png" href="logo.png">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body {
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Inter', Arial, sans-serif;
+            background: #f8f9fa;
+            overflow-x: hidden;
+        }
+        .bg-blobs {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.18;
+            animation: blobMove 18s infinite alternate ease-in-out;
+        }
+        .blob1 { width: 600px; height: 600px; background: #f72585; left: -200px; top: -120px; animation-delay: 0s; }
+        .blob2 { width: 500px; height: 500px; background: #4361ee; right: -180px; top: 40vh; animation-delay: 3s; }
+        .blob3 { width: 400px; height: 400px; background: #b5179e; left: 40vw; bottom: -180px; animation-delay: 6s; }
+        @keyframes blobMove {
+            0% { transform: scale(1) translateY(0); }
+            100% { transform: scale(1.15) translateY(40px); }
+        }
+        .split-container {
+            display: flex;
+            min-height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+        .split-left {
+            flex: 1.2;
+            min-width: 0;
+            position: relative;
+            display: flex;
+            align-items: stretch;
+            justify-content: stretch;
+            background: #e0e7ff;
+            overflow: hidden;
+        }
+        .event-hero {
+            width: 100%;
+            height: 100vh;
+            min-height: 520px;
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-start;
+            overflow: hidden;
+        }
+        .event-hero-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.7s cubic-bezier(.77,0,.18,1);
+            will-change: transform;
+        }
+        .event-hero-img:hover {
+            transform: scale(1.04);
+        }
+        .event-hero-fallback {
+            width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #e0e7ff 0%, #f72585 100%);
+            color: #fff;
+            font-size: 7rem;
+        }
+        .event-hero-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(30,30,40,0.18) 0%, rgba(30,30,40,0.65) 100%);
+            z-index: 1;
+        }
+        .event-date-pill {
+            position: absolute;
+            top: 32px; left: 32px;
+            z-index: 2;
+            background: rgba(255,255,255,0.85);
+            color: #f72585;
+            font-weight: 800;
+            font-size: 1.1rem;
+            border-radius: 18px;
+            padding: 8px 22px;
+            box-shadow: 0 2px 12px #f7258533;
+            letter-spacing: 1px;
+        }
+        .event-hero-title {
+            position: absolute;
+            left: 0; bottom: 44px;
+            z-index: 2;
+            width: 100%;
+            text-align: left;
+            padding-left: 48px;
+            color: #fff;
+            font-size: 2.8rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-shadow: 0 6px 32px #0008, 0 2px 8px #f7258577;
+            background: linear-gradient(90deg, #fff 60%, #f72585 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-fill-color: transparent;
+        }
+        .split-right {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            position: relative;
+            z-index: 2;
+        }
+        .checkout-card {
+            background: rgba(255,255,255,0.85);
+            border-radius: 32px;
+            box-shadow: 0 16px 64px #4361ee33, 0 4px 32px #f7258577;
+            padding: 48px 38px 38px 38px;
+            max-width: 420px;
+            width: 100%;
+            margin: 48px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+            backdrop-filter: blur(12px);
+            position: relative;
+        }
+        .checkout-logo {
+            font-size: 2.1rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, #4361ee 0%, #f72585 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-fill-color: transparent;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        .event-info-bar {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 8px;
+        }
+        .event-info-bar .info {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 6px 14px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .event-info-bar .info.seats {
+            color: #f72585;
+            font-weight: 800;
+            animation: seatsPulse 1.2s infinite alternate cubic-bezier(.77,0,.18,1);
+        }
+        @keyframes seatsPulse {
+            0% { background: #f8f9fa; }
+            100% { background: #ffeaea; }
+        }
+        .event-details {
+            margin-bottom: 8px;
+        }
+        .event-details .event-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #222;
+            margin-bottom: 2px;
+        }
+        .event-details .event-location {
+            color: #4361ee;
+            font-size: 1.08rem;
+            margin-bottom: 2px;
+        }
+        .event-details .event-organizer {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.05rem;
+            color: #888;
+        }
+        .verified-badge {
+            background: #e6fbe9;
+            color: #28a745;
+            font-size: 0.9rem;
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-weight: 700;
+            margin-left: 4px;
+        }
+        .desc-section {
+            background: rgba(67,97,238,0.07);
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 1.08rem;
+            color: #333;
+            max-height: 70px;
+            overflow: hidden;
+            position: relative;
+            transition: max-height 0.4s cubic-bezier(.77,0,.18,1);
+        }
+        .desc-section.expanded {
+            max-height: 400px;
+        }
+        .desc-readmore {
+            color: #4361ee;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.98rem;
+            position: absolute;
+            right: 12px; bottom: 8px;
+            background: #fff;
+            border-radius: 6px;
+            padding: 2px 8px;
+        }
+        .booking-section {
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .qty-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .qty-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4361ee 0%, #f72585 100%);
+            color: #fff;
+            border: none;
+            font-size: 1.3rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.18s, transform 0.12s;
+            outline: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .qty-btn:active {
+            transform: scale(0.92);
+        }
+        .qty-input {
+            width: 60px;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1.5px solid var(--border-color);
+            font-size: 1.15rem;
+            text-align: center;
+            font-weight: 700;
+        }
+        .price-summary {
+            font-size: 1.18rem;
+            font-weight: 800;
+            color: #f72585;
+            margin-left: 8px;
+        }
+        .checkout-btn {
+            background: linear-gradient(90deg, #4361ee 0%, #f72585 100%);
+            color: #fff;
+            border: none;
+            border-radius: 16px;
+            padding: 20px 0;
+            font-size: 1.22rem;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(67,97,238,0.10);
+            margin-top: 10px;
+            transition: background 0.18s, transform 0.12s, box-shadow 0.18s;
+            letter-spacing: 0.5px;
+            outline: none;
+            position: relative;
+            overflow: hidden;
+            border: 3px solid transparent;
+            animation: pulseBtn 1.5s infinite alternate cubic-bezier(.77,0,.18,1);
+        }
+        @keyframes pulseBtn {
+            0% { box-shadow: 0 4px 16px #4361ee33; border-color: transparent; }
+            100% { box-shadow: 0 8px 32px #f7258577; border-color: #f72585; }
+        }
+        .checkout-btn:active {
+            transform: scale(0.98);
+        }
+        .delivery-info {
+            color: #28a745;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .secure-badge {
+            background: #e6fbe9;
+            color: #28a745;
+            font-size: 0.98rem;
+            border-radius: 8px;
+            padding: 4px 14px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 4px;
+        }
+        .checkout-error {
+            color: var(--error);
+            margin-top: 10px;
+            font-size: 1rem;
+        }
+        .pdf-modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.45);
+            z-index: 4000;
+        }
+        .pdf-modal {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.18);
+            z-index: 4001;
+            max-width: 520px;
+            width: 95vw;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        @media (max-width: 1100px) {
+            .split-container { flex-direction: column; }
+            .split-left, .split-right { width: 100%; min-height: 320px; }
+            .event-hero { height: 320px; min-height: 220px; }
+            .checkout-card { margin: 0 auto 32px auto; }
+        }
+        @media (max-width: 700px) {
+            .split-container { flex-direction: column; }
+            .split-left, .split-right { width: 100%; min-height: 180px; }
+            .event-hero { height: 180px; min-height: 120px; }
+            .event-hero-title { font-size: 1.3rem; padding-left: 18px; bottom: 18px; }
+            .event-date-pill { top: 12px; left: 12px; font-size: 0.95rem; padding: 6px 12px; }
+            .checkout-card { padding: 18px 4vw; margin: 0 auto 18px auto; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-blobs">
+        <div class="blob blob1"></div>
+        <div class="blob blob2"></div>
+        <div class="blob blob3"></div>
+    </div>
+    <div class="split-container">
+        <div class="split-left" id="split-left"></div>
+        <div class="split-right">
+            <div class="checkout-card" id="checkout-card">
+                <div class="checkout-logo">ShowStop</div>
+                <div class="event-details" id="event-details"></div>
+                <div class="event-info-bar" id="event-info-bar"></div>
+                <div class="desc-section" id="desc-section"></div>
+                <div class="booking-section" id="booking-section"></div>
+                <div class="checkout-error" id="checkout-error"></div>
+            </div>
+        </div>
+    </div>
+    <footer class="fancy-footer">
+      <div class="footer-bg"></div>
+      <div class="ticket-footer-container">
+        <div class="ticket-marquee">
+          <span class="ticket-icon"><i class="fas fa-ticket-alt"></i></span>
+          <span class="marquee-title">ShowStop Box Office</span>
+          <span class="ticket-icon"><i class="fas fa-star"></i></span>
+        </div>
+        <div class="ticket-links">
+          <div class="ticket-links-col">
+            <div class="ticket-links-title">Quick Links</div>
+            <a href="events.html">Browse Events</a>
+            <a href="create-event.html">Create Event</a>
+            <a href="profile.html">My Profile</a>
+          </div>
+          <div class="ticket-links-col">
+            <div class="ticket-links-title">Support</div>
+            <a href="#">Help Center</a>
+            <a href="#">Contact Us</a>
+          </div>
+          <div class="ticket-links-col">
+            <div class="ticket-links-title">Follow Us</div>
+            <div class="ticket-socials">
+              <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+              <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+              <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+            </div>
+          </div>
+        </div>
+        <div class="ticket-barcode-row">
+          <svg class="ticket-barcode" width="120" height="32" viewBox="0 0 120 32">
+            <rect x="0" y="0" width="120" height="32" rx="6" fill="#fff"/>
+            <g stroke="#222" stroke-width="2">
+              <line x1="8" y1="6" x2="8" y2="26"/>
+              <line x1="16" y1="6" x2="16" y2="26"/>
+              <line x1="22" y1="6" x2="22" y2="26"/>
+              <line x1="30" y1="6" x2="30" y2="26"/>
+              <line x1="38" y1="6" x2="38" y2="26"/>
+              <line x1="44" y1="6" x2="44" y2="26"/>
+              <line x1="52" y1="6" x2="52" y2="26"/>
+              <line x1="60" y1="6" x2="60" y2="26"/>
+              <line x1="66" y1="6" x2="66" y2="26"/>
+              <line x1="74" y1="6" x2="74" y2="26"/>
+              <line x1="80" y1="6" x2="80" y2="26"/>
+              <line x1="88" y1="6" x2="88" y2="26"/>
+              <line x1="94" y1="6" x2="94" y2="26"/>
+              <line x1="102" y1="6" x2="102" y2="26"/>
+              <line x1="110" y1="6" x2="110" y2="26"/>
+            </g>
+          </svg>
+          <span class="ticket-copyright">&copy; 2024 ShowStop. All rights reserved.</span>
+        </div>
+      </div>
+      <style>
+        .fancy-footer {
+          position: relative;
+          background: linear-gradient(120deg, #e0e7ff 0%, #f72585 100%);
+          padding: 0;
+          margin-top: 64px;
+          overflow: hidden;
+        }
+        .footer-bg {
+          position: absolute;
+          inset: 0;
+          background: repeating-linear-gradient(135deg, #fff2 0 2px, transparent 2px 24px);
+          opacity: 0.12;
+          z-index: 0;
+        }
+        .ticket-footer-container {
+          position: relative;
+          z-index: 1;
+          max-width: 700px;
+          margin: 0 auto;
+          background: #fff;
+          border-radius: 32px;
+          border: 2.5px dashed #f72585;
+          box-shadow: 0 8px 40px #f7258522, 0 2px 12px #4361ee22;
+          margin-top: -32px;
+          margin-bottom: 0;
+          padding: 2.5rem 2rem 1.2rem 2rem;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+        }
+        .ticket-marquee {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 18px;
+          font-size: 1.5rem;
+          font-weight: 900;
+          letter-spacing: 2px;
+          color: #f72585;
+          margin-bottom: 1.2rem;
+        }
+        .ticket-icon {
+          font-size: 1.3rem;
+          color: #4361ee;
+        }
+        .marquee-title {
+          background: linear-gradient(90deg, #4361ee 0%, #f72585 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          text-fill-color: transparent;
+        }
+        .ticket-links {
+          display: flex;
+          gap: 2.5rem;
+          justify-content: center;
+          margin-bottom: 1.5rem;
+          flex-wrap: wrap;
+        }
+        .ticket-links-col {
+          min-width: 120px;
+          display: flex;
+          flex-direction: column;
+          gap: 0.3rem;
+          align-items: flex-start;
+        }
+        .ticket-links-title {
+          font-weight: 700;
+          color: #4361ee;
+          margin-bottom: 0.3rem;
+        }
+        .ticket-links a {
+          color: #f72585;
+          text-decoration: none;
+          font-weight: 500;
+          font-size: 1rem;
+          transition: color 0.18s;
+        }
+        .ticket-links a:hover {
+          color: #4361ee;
+          text-decoration: underline;
+        }
+        .ticket-socials {
+          display: flex;
+          gap: 12px;
+          margin-top: 0.2rem;
+        }
+        .ticket-socials a {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          background: #e0e7ff;
+          color: #4361ee;
+          font-size: 1.2rem;
+          box-shadow: 0 2px 8px #4361ee11;
+          transition: background 0.18s, color 0.18s;
+        }
+        .ticket-socials a:hover {
+          background: #f72585;
+          color: #fff;
+        }
+        .ticket-barcode-row {
+          display: flex;
+          align-items: center;
+          gap: 18px;
+          margin-top: 1.2rem;
+          justify-content: center;
+        }
+        .ticket-barcode {
+          display: block;
+        }
+        .ticket-copyright {
+          font-family: 'Fira Mono', 'Consolas', 'Menlo', monospace;
+          color: #888;
+          font-size: 0.98rem;
+          letter-spacing: 1.5px;
+        }
+        @media (max-width: 700px) {
+          .ticket-footer-container {
+            padding: 1.2rem 0.5rem 0.8rem 0.5rem;
+            border-radius: 18px;
+          }
+          .ticket-marquee {
+            font-size: 1.1rem;
+            gap: 10px;
+          }
+          .ticket-links {
+            gap: 1.2rem;
+          }
+          .ticket-barcode-row {
+            gap: 8px;
+          }
+        }
+      </style>
+    </footer>
+    <script type="module">
+        import { checkAuthState } from './scripts/auth.js';
+        import { db } from './scripts/firebase.js';
+        import { doc, getDoc, updateDoc, addDoc, collection } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        let currentUser = null;
+        let eventData = null;
+        let ticketCount = 1;
+        checkAuthState((user) => {
+            if (!user) { window.location.href = 'login.html'; return; }
+            currentUser = user;
+            loadEvent();
+        });
+        async function loadEvent() {
+            const params = new URLSearchParams(window.location.search);
+            const eventId = params.get('event');
+            if (!eventId) { document.getElementById('checkout-card').innerHTML = '<p>Event not found.</p>'; return; }
+            const eventRef = doc(db, 'events', eventId);
+            const eventSnap = await getDoc(eventRef);
+            if (!eventSnap.exists()) { document.getElementById('checkout-card').innerHTML = '<p>Event not found.</p>'; return; }
+            eventData = { id: eventId, ...eventSnap.data(), date: eventSnap.data().date.toDate() };
+            renderHero(eventData);
+            renderCheckout(eventData);
+        }
+        function renderHero(event) {
+            const left = document.getElementById('split-left');
+            const formattedDate = new Date(event.date).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            left.innerHTML = `
+                <div class="event-hero">
+                    ${event.imageURL ? `<img src="${event.imageURL}" class="event-hero-img" alt="${event.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">` : ''}
+                    ${!event.imageURL ? `<div class='event-hero-fallback'><i class='fas fa-calendar-alt'></i></div>` : `<div class='event-hero-fallback' style='display:none;'><i class='fas fa-calendar-alt'></i></div>`}
+                    <div class="event-hero-overlay"></div>
+                    <div class="event-date-pill">${formattedDate}</div>
+                    <div class="event-hero-title">${event.name}</div>
+                </div>
+            `;
+        }
+        function renderCheckout(event) {
+            // Event details
+            const ownerName = event.creatorName || 'N/A';
+            const ownerEmail = event.creatorId ? event.creatorId : 'N/A';
+            const isVerified = true;
+            document.getElementById('event-details').innerHTML = `
+                <div class="event-title">${event.name}</div>
+                <div class="event-location"><i class="fas fa-map-marker-alt"></i> ${event.location}</div>
+                <div class="event-organizer"><i class="fas fa-user"></i> ${ownerName} ${isVerified ? '<span class=\"verified-badge\"><i class=\"fas fa-check\"></i> Verified</span>' : ''}</div>
+            `;
+            // Info bar
+            const originalPrice = event.originalPrice && event.originalPrice > event.price ? event.originalPrice : null;
+            const discountPercent = originalPrice ? Math.round(100 - (event.price / originalPrice) * 100) : null;
+            const seatsLow = event.seats <= 10;
+            document.getElementById('event-info-bar').innerHTML = `
+                <div class="info seats" style="${seatsLow ? 'animation:seatsPulse 1.2s infinite alternate cubic-bezier(.77,0,.18,1);' : ''}"><i class="fas fa-ticket-alt"></i> ${event.seats} left</div>
+                <div class="info"><i class="fas fa-dollar-sign"></i> $${event.price.toFixed(2)}</div>
+                ${originalPrice ? `<div class="info" style="color:#888;text-decoration:line-through;"><i class="fas fa-tag"></i> $${originalPrice.toFixed(2)}</div>` : ''}
+                ${discountPercent ? `<div class="info" style="color:#f72585;"><i class="fas fa-bolt"></i> -${discountPercent}%</div>` : ''}
+            `;
+            // Description
+            const desc = event.description || 'No description available';
+            const descSection = document.getElementById('desc-section');
+            descSection.textContent = desc;
+            if (desc.length > 120) {
+                descSection.innerHTML = desc.slice(0, 120) + '...';
+                const readMore = document.createElement('span');
+                readMore.className = 'desc-readmore';
+                readMore.textContent = 'Read more';
+                readMore.onclick = () => {
+                    descSection.textContent = desc;
+                    descSection.classList.add('expanded');
+                };
+                descSection.appendChild(readMore);
+            }
+            // Booking section
+            renderBookingSection(event);
+        }
+        function renderBookingSection(event) {
+            const booking = document.getElementById('booking-section');
+            const seatsAvailable = event.seats;
+            const disabled = seatsAvailable === 0;
+            booking.innerHTML = `
+                <div class="qty-row">
+                    <button type="button" class="qty-btn" id="qty-minus" ${disabled ? 'disabled' : ''}>-</button>
+                    <input type="number" id="qty-input" class="qty-input" min="1" max="${seatsAvailable}" value="1" ${disabled ? 'disabled' : ''}>
+                    <button type="button" class="qty-btn" id="qty-plus" ${disabled ? 'disabled' : ''}>+</button>
+                    <span class="price-summary" id="price-summary">$${event.price.toFixed(2)}</span>
+                </div>
+                <button type="button" class="checkout-btn" id="checkout-btn" ${disabled ? 'disabled' : ''}>Book & Download Ticket</button>
+                <div class="delivery-info"><i class="fas fa-bolt"></i> Instant e-ticket delivery</div>
+                <div class="secure-badge"><i class="fas fa-lock"></i> 100% Secure</div>
+            `;
+            // Quantity logic
+            const qtyInput = document.getElementById('qty-input');
+            document.getElementById('qty-minus').onclick = () => {
+                if (qtyInput.value > 1) {
+                    qtyInput.value--;
+                    qtyInput.classList.add('bounce');
+                    setTimeout(()=>qtyInput.classList.remove('bounce'), 200);
+                    updatePrice();
+                }
+            };
+            document.getElementById('qty-plus').onclick = () => {
+                if (qtyInput.value < event.seats) {
+                    qtyInput.value++;
+                    qtyInput.classList.add('bounce');
+                    setTimeout(()=>qtyInput.classList.remove('bounce'), 200);
+                    updatePrice();
+                }
+            };
+            qtyInput.oninput = updatePrice;
+            function updatePrice() {
+                let val = parseInt(qtyInput.value, 10);
+                if (isNaN(val) || val < 1) val = 1;
+                if (val > event.seats) val = event.seats;
+                qtyInput.value = val;
+                ticketCount = val;
+                document.getElementById('price-summary').textContent = `$${(event.price * val).toFixed(2)}`;
+            }
+            document.getElementById('checkout-btn').onclick = handleBooking;
+        }
+        async function handleBooking() {
+            const errorDiv = document.getElementById('checkout-error');
+            errorDiv.textContent = '';
+            // Fetch latest seats
+            const eventRef = doc(db, 'events', eventData.id);
+            const eventSnap = await getDoc(eventRef);
+            if (!eventSnap.exists()) { errorDiv.textContent = 'Event not found.'; return; }
+            const latestSeats = eventSnap.data().seats;
+            if (ticketCount < 1 || ticketCount > latestSeats) {
+                errorDiv.textContent = `Please enter a valid number of tickets (1-${latestSeats}).`;
+                return;
+            }
+            await updateDoc(eventRef, {
+                seats: latestSeats - ticketCount,
+                updatedAt: new Date()
+            });
+            await addDoc(collection(db, 'bookings'), {
+                eventId: eventData.id,
+                userId: currentUser.uid,
+                userName: currentUser.name,
+                userEmail: currentUser.email,
+                ticketCount,
+                bookedAt: new Date()
+            });
+            const ticketId = Math.random().toString(36).substr(2, 9).toUpperCase();
+            const year = new Date().getFullYear();
+            const formattedDate = new Date(eventData.date).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            const ticketHtml = `
+<div id='ticket-pdf-content' style="font-family: 'Segoe UI', Arial, sans-serif; background: #f8f9fa; padding: 32px;">
+  <div style="max-width: 480px; margin: auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(67,97,238,0.08); overflow: hidden;">
+    <div style="background: linear-gradient(90deg, #4361ee 0%, #f72585 100%); padding: 24px 0; text-align: center;">
+      <h1 style="color: #fff; margin: 0; font-size: 2rem; letter-spacing: 1px;">ShowStop</h1>
+    </div>
+    <div style="padding: 32px 24px;">
+      <h2 style="color: #4361ee; margin-top: 0;">🎟️ Your Ticket is Confirmed!</h2>
+      <p style="font-size: 1.1rem; color: #333;">Hi <b>${currentUser.name}</b>,</p>
+      <p style="font-size: 1.1rem; color: #333;">
+        Thank you for booking with <b>ShowStop</b>!<br>
+        Here are your ticket details:
+      </p>
+      <div style="background: #e0e7ff; border-radius: 8px; padding: 18px 20px; margin: 18px 0;">
+        <p style="margin: 0; font-size: 1.1rem;"><b>Event:</b> ${eventData.name}</p>
+        <p style="margin: 0; font-size: 1.1rem;"><b>Date:</b> ${formattedDate}</p>
+        <p style="margin: 0; font-size: 1.1rem;"><b>Location:</b> ${eventData.location}</p>
+        <p style="margin: 0; font-size: 1.1rem;"><b>Tickets Booked:</b> ${ticketCount}</p>
+        <p style="margin: 0; font-size: 1.1rem;"><b>Ticket ID:</b> <span style="color: #f72585;">${ticketId}</span></p>
+      </div>
+      <p style="color: #555; font-size: 1rem;">Please show this ticket at the event entrance.<br>Enjoy the show!</p>
+      <div style="text-align: center; margin-top: 32px;">
+        <a href="event-details.html?event=${eventData.id}" style="background: #4361ee; color: #fff; text-decoration: none; padding: 12px 32px; border-radius: 6px; font-weight: 600; font-size: 1.1rem;">View Event</a>
+      </div>
+    </div>
+    <div style="background: #f8f9fa; color: #999; text-align: center; padding: 16px; font-size: 0.95rem;">
+      &copy; ${year} ShowStop. All rights reserved.
+    </div>
+  </div>
+</div>
+`;
+            showTicketPdfModal(ticketHtml, ticketId);
+        }
+        function showTicketPdfModal(ticketHtml, ticketId) {
+            let pdfModalOverlay = document.createElement('div');
+            pdfModalOverlay.className = 'pdf-modal-overlay';
+            let pdfModal = document.createElement('div');
+            pdfModal.className = 'pdf-modal';
+            pdfModal.innerHTML = `
+                <div style="padding: 0 0 16px 0;">
+                    <button id="pdf-modal-close" style="float:right;background:none;border:none;font-size:2rem;color:#888;cursor:pointer;">&times;</button>
+                </div>
+                <div id="pdf-ticket-preview">${ticketHtml}</div>
+                <div style="display:flex;gap:12px;justify-content:center;margin:24px 0 8px 0;">
+                    <button id="download-ticket-pdf" style="background:#4361ee;color:#fff;padding:10px 28px;border:none;border-radius:6px;font-weight:600;font-size:1rem;cursor:pointer;">Download PDF</button>
+                </div>
+            `;
+            document.body.appendChild(pdfModalOverlay);
+            document.body.appendChild(pdfModal);
+            document.body.style.overflow = 'hidden';
+            document.getElementById('pdf-modal-close').onclick = closePdfModal;
+            pdfModalOverlay.onclick = closePdfModal;
+            function closePdfModal() {
+                pdfModal.remove();
+                pdfModalOverlay.remove();
+                document.body.style.overflow = '';
+                window.location.href = 'events.html';
+            }
+            document.getElementById('download-ticket-pdf').onclick = async function() {
+                const pdfContent = document.getElementById('pdf-ticket-preview');
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'pt', 'a4');
+                await html2canvas(pdfContent, { scale: 2 }).then(canvas => {
+                    const imgData = canvas.toDataURL('image/png');
+                    const pageWidth = pdf.internal.pageSize.getWidth();
+                    const pageHeight = pdf.internal.pageSize.getHeight();
+                    const imgProps = pdf.getImageProperties(imgData);
+                    let pdfWidth = pageWidth - 40;
+                    let pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+                    pdf.addImage(imgData, 'PNG', 20, 20, pdfWidth, pdfHeight);
+                });
+                pdf.save(`ShowStop_Ticket_${ticketId}.pdf`);
+            };
+        }
+    </script>
+</body>
+</html> 

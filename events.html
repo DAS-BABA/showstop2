@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShowStop Events</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="styles/main.css" rel="stylesheet">
+    <link rel="icon" type="image/png" href="logo.png">
+    <!-- Add jsPDF and html2canvas for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --primary-light: #e0e7ff;
+            --secondary: #3a0ca3;
+            --accent: #f72585;
+            --text: #2b2d42;
+            --text-light: #6c757d;
+            --bg: #ffffff;
+            --bg-secondary: #f8f9fa;
+            --card-bg: #ffffff;
+            --border: #e9ecef;
+            --shadow: 0 8px 32px rgba(0,0,0,0.18);
+            --hover-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+            --primary-color: #5510a3;
+            --primary-hover: #0d8c6d;
+            --text-color: #333;
+            --text-lighter: #999;
+            --bg-color: #ffffff;
+            --border-color: #e5e5e6;
+            --border-radius: 8px;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
+            --transition: all 0.35s cubic-bezier(.77,0,.18,1);
+        }
+        [data-theme="dark"] {
+            --primary: #5a7dff;
+            --primary-light: #2a3a7a;
+            --secondary: #7b4dff;
+            --accent: #ff4d8d;
+            --text: #f8f9fa;
+            --text-light: #adb5bd;
+            --bg: #121212;
+            --bg-secondary: #1e1e1e;
+            --card-bg: #1e1e1e;
+            --border: #2d2d2d;
+            --shadow: 0 8px 32px rgba(0,0,0,0.45);
+            --hover-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            line-height: 1.5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        header {
+            background-color: var(--bg-color);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .header-content {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 60px;
+            padding: 0 20px;
+        }
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary-color);
+            text-decoration: none;
+            letter-spacing: 1px;
+            flex-shrink: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .header-actions {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 12px;
+        }
+        .user-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 1rem;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(85,16,163,0.08);
+            border: 2px solid var(--border-color);
+            transition: box-shadow 0.2s;
+        }
+        .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .mobile-menu-toggle {
+            background: none;
+            border: none;
+            font-size: 1.7rem;
+            color: var(--text-color);
+            cursor: pointer;
+            padding: 6px 8px;
+            border-radius: 50%;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mobile-menu-toggle:hover {
+            background: var(--bg-secondary);
+        }
+        /* Sidebar styles */
+        .sidebar-menu {
+            position: fixed;
+            top: 0;
+            right: -100vw;
+            width: 320px;
+            max-width: 90vw;
+            height: 100vh;
+            background: var(--bg-color);
+            box-shadow: var(--shadow);
+            z-index: 2001;
+            display: flex;
+            flex-direction: column;
+            transition: right 0.35s cubic-bezier(.77,0,.18,1);
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+        }
+        .sidebar-menu.open {
+            right: 0;
+        }
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 28px 28px 12px 28px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .sidebar-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        .sidebar-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-color);
+            cursor: pointer;
+            border-radius: 50%;
+            padding: 4px 8px;
+            transition: background 0.2s;
+        }
+        .sidebar-close:hover {
+            background: var(--bg-secondary);
+        }
+        .sidebar-content {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 28px;
+        }
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.08rem;
+            color: var(--text-color);
+            text-decoration: none;
+            padding: 14px 0 14px 4px;
+            border-radius: var(--border-radius);
+            transition: background 0.18s, color 0.18s;
+            font-weight: 500;
+        }
+        .sidebar-link:hover, .sidebar-link.active {
+            background: var(--primary-color);
+            color: #fff;
+        }
+        .sidebar-divider {
+            height: 1px;
+            background: var(--border-color);
+            margin: 18px 0;
+        }
+        .sidebar-theme-toggle {
+            width: 100%;
+            margin-bottom: 10px;
+            font-size: 1.08rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-secondary);
+            border: none;
+            color: var(--text-color);
+            border-radius: var(--border-radius);
+            padding: 12px 0 12px 4px;
+            cursor: pointer;
+            transition: background 0.18s, color 0.18s;
+        }
+        .sidebar-theme-toggle:hover {
+            background: var(--primary-color);
+            color: #fff;
+        }
+        .logout-btn {
+            width: 100%;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            font-weight: 700;
+            border-radius: var(--border-radius);
+            padding: 14px 0;
+            margin-top: 10px;
+            cursor: pointer;
+            font-size: 1.08rem;
+            transition: background 0.18s;
+        }
+        .logout-btn:hover {
+            background: #c2185b;
+        }
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.35);
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .sidebar-overlay.open {
+            opacity: 1;
+            pointer-events: all;
+        }
+        @media (max-width: 700px) {
+            .header-content {
+                padding: 0 10px;
+            }
+            .logo {
+                font-size: 1.1rem;
+            }
+            .sidebar-menu {
+                width: 90vw;
+                min-width: 0;
+            }
+        }
+        @media (max-width: 400px) {
+            .header-content {
+                min-height: 48px;
+            }
+            .logo {
+                font-size: 1rem;
+            }
+            .user-avatar {
+                width: 30px;
+                height: 30px;
+                font-size: 0.9rem;
+            }
+            .mobile-menu-toggle {
+                font-size: 1.2rem;
+            }
+        }
+        /* Main Content */
+        .main-content {
+            padding: 40px 0;
+        }
+        .page-title {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--text-color);
+        }
+        .page-subtitle {
+            font-size: 16px;
+            color: var(--text-light);
+            margin-bottom: 30px;
+        }
+        /* Search and Filters */
+        .search-container {
+            margin-bottom: 30px;
+        }
+        .search-bar {
+            display: flex;
+            margin-bottom: 20px;
+        }
+        .search-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            font-size: 16px;
+            transition: var(--transition);
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(183, 0, 255, 0.2);
+        }
+        .search-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 0 var(--border-radius) var(--border-radius) 0;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .search-btn:hover {
+            background-color: var(--primary-hover);
+        }
+        .filter-tags {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .filter-tag {
+            padding: 6px 12px;
+            background-color: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            font-size: 14px;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .filter-tag:hover, .filter-tag.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        /* Events Grid */
+        .events-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 24px;
+        }
+        .event-card {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            transition: var(--transition);
+            box-shadow: var(--shadow-sm);
+        }
+        .event-card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+        .event-image-container {
+            height: 180px;
+            background-color: var(--bg-secondary);
+            position: relative;
+            overflow: hidden;
+        }
+        .event-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .event-date {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .event-details {
+            padding: 20px;
+        }
+        .event-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-color);
+        }
+        .event-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: var(--text-light);
+            margin-bottom: 12px;
+        }
+        .event-location {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .event-description {
+            font-size: 14px;
+            color: var(--text-light);
+            margin-bottom: 16px;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .event-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .event-price {
+            font-weight: 600;
+            color: var(--text-color);
+        }
+        .event-seats {
+            font-size: 14px;
+            color: var(--text-light);
+        }
+        .book-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: var(--border-radius);
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            width: 100%;
+            margin-top: 12px;
+        }
+        .book-btn:hover {
+            background-color: var(--primary-hover);
+        }
+        /* Loading State */
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 0;
+            grid-column: 1 / -1;
+        }
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(16, 163, 127, 0.2);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 16px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 0;
+            grid-column: 1 / -1;
+        }
+        .empty-state i {
+            font-size: 48px;
+            color: var(--text-lighter);
+            margin-bottom: 16px;
+        }
+        .empty-state p {
+            color: var(--text-light);
+            margin-bottom: 16px;
+        }
+        .empty-state a {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .empty-state a:hover {
+            text-decoration: underline;
+        }
+        /* Responsive */
+        @media (max-width: 768px) {
+            .page-title {
+                font-size: 24px;
+            }
+            .events-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .event-modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.45);
+            z-index: 3000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+        .event-modal-overlay.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .event-modal {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0.95);
+            background: var(--bg-color);
+            border-radius: 16px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.18);
+            z-index: 3001;
+            min-width: 320px;
+            max-width: 95vw;
+            width: 400px;
+            max-height: 90vh;
+            overflow-y: auto;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s;
+            padding: 0;
+        }
+        .event-modal.show {
+            opacity: 1;
+            pointer-events: all;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        .event-modal-close {
+            position: absolute;
+            top: 12px; right: 16px;
+            background: none;
+            border: none;
+            font-size: 2rem;
+            color: var(--text-light);
+            cursor: pointer;
+            z-index: 1;
+            transition: color 0.2s;
+        }
+        .event-modal-close:hover {
+            color: var(--primary-color);
+        }
+        .event-modal-content {
+            padding: 32px 24px 24px 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .event-modal-image {
+            width: 100%;
+            max-width: 320px;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            background: var(--bg-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .event-modal-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .event-modal-meta {
+            font-size: 1rem;
+            color: var(--text-light);
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .event-modal-description {
+            font-size: 1.05rem;
+            color: var(--text-color);
+            margin-bottom: 18px;
+            text-align: center;
+        }
+        .event-modal-footer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+        }
+        .event-modal-price {
+            font-weight: 600;
+            color: var(--primary-color);
+            font-size: 1.1rem;
+        }
+        .event-modal-seats {
+            font-size: 1rem;
+            color: var(--text-light);
+        }
+        .event-modal-book-btn {
+            margin-top: 18px;
+            background: var(--primary-color);
+            color: #fff;
+            border: none;
+            border-radius: var(--border-radius);
+            padding: 12px 32px;
+            font-size: 1.08rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.18s;
+            width: 100%;
+            max-width: 220px;
+        }
+        .event-modal-book-btn:hover {
+            background: var(--primary-hover);
+        }
+        @media (max-width: 500px) {
+            .event-modal {
+                width: 98vw;
+                min-width: 0;
+                padding: 0;
+            }
+            .event-modal-content {
+                padding: 18px 4px 18px 4px;
+            }
+            .event-modal-image {
+                height: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="container header-content">
+            <a href="index.html" class="logo">ShowStop</a>
+            <div class="header-actions">
+                <div id="user-profile-pic" class="user-avatar"></div>
+                <button class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Open menu">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+    <!-- Sidebar Menu -->
+    <nav class="sidebar-menu" id="sidebar-menu">
+        <div class="sidebar-header">
+            <span class="sidebar-title">Menu</span>
+            <button class="sidebar-close" id="sidebar-close" aria-label="Close menu">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="sidebar-content">
+            <a href="events.html" class="sidebar-link">Browse Events</a>
+            <a href="create-event.html" class="sidebar-link">Create Event</a>
+            <a href="profile.html" class="sidebar-link">My Profile</a>
+            <a href="my-events.html" class="sidebar-link">My Events</a>
+            <div class="sidebar-divider"></div>
+            <button class="theme-toggle-btn sidebar-theme-toggle" id="theme-toggle-btn">
+                <i class="fas fa-moon"></i> <span id="theme-toggle-text">Dark Mode</span>
+            </button>
+            <button class="sidebar-link logout-btn" id="logout-btn">
+                <i class="fas fa-sign-out-alt"></i> Log Out
+            </button>
+        </div>
+    </nav>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <h1 class="page-title">Upcoming Events</h1>
+            <p class="page-subtitle">Discover and book your next experience</p>
+            
+            <!-- Search and Filters -->
+            <div class="search-container">
+                <div class="search-bar">
+                    <input type="text" class="search-input" id="search-input" placeholder="Search events...">
+                    <button class="search-btn" id="search-btn">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                <div class="filter-tags">
+                    <div class="filter-tag active" data-filter="all">All Events</div>
+                    <div class="filter-tag" data-filter="music">Music</div>
+                    <div class="filter-tag" data-filter="art">Art</div>
+                    <div class="filter-tag" data-filter="sports">Sports</div>
+                    <div class="filter-tag" data-filter="workshops">Workshops</div>
+                </div>
+            </div>
+            
+            <!-- Events Grid -->
+            <div id="events-grid" class="events-grid">
+                <div class="loading-container">
+                    <div class="loading-spinner"></div>
+                    <p>Loading events...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Event Booking Modal -->
+    <div id="event-modal-overlay" class="event-modal-overlay"></div>
+    <div id="event-modal" class="event-modal">
+        <button class="event-modal-close" id="event-modal-close" aria-label="Close">&times;</button>
+        <div class="event-modal-content" id="event-modal-content">
+            <!-- Event details will be injected here -->
+        </div>
+    </div>
+
+    <script type="module">
+        import { checkAuthState, handleLogout } from './scripts/auth.js';
+        import { getUpcomingEvents, searchEvents, bookEvent, getTicketEmail } from './scripts/events.js';
+        
+        let currentEvents = [];
+        let currentUser = null;
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            // Sidebar and theme logic
+            const sidebarMenu = document.getElementById('sidebar-menu');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
+            const sidebarClose = document.getElementById('sidebar-close');
+            const themeToggleBtn = document.getElementById('theme-toggle-btn');
+            const themeToggleText = document.getElementById('theme-toggle-text');
+            const themeToggleIcon = themeToggleBtn ? themeToggleBtn.querySelector('i') : null;
+            const htmlEl = document.documentElement;
+            
+            function openSidebar() {
+                if (sidebarMenu && sidebarOverlay) {
+                    sidebarMenu.classList.add('open');
+                    sidebarOverlay.classList.add('open');
+                    document.body.style.overflow = 'hidden';
+                }
+            }
+            function closeSidebar() {
+                if (sidebarMenu && sidebarOverlay) {
+                    sidebarMenu.classList.remove('open');
+                    sidebarOverlay.classList.remove('open');
+                    document.body.style.overflow = '';
+                }
+            }
+            if (mobileMenuToggle) mobileMenuToggle.addEventListener('click', openSidebar);
+            if (sidebarOverlay) sidebarOverlay.addEventListener('click', closeSidebar);
+            if (sidebarClose) sidebarClose.addEventListener('click', closeSidebar);
+            
+            // Theme toggle logic
+            function setTheme(theme) {
+                if (!themeToggleText || !themeToggleIcon) return;
+                if (theme === 'dark') {
+                    htmlEl.setAttribute('data-theme', 'dark');
+                    themeToggleText.textContent = 'Light Mode';
+                    themeToggleIcon.classList.remove('fa-moon');
+                    themeToggleIcon.classList.add('fa-sun');
+                } else {
+                    htmlEl.removeAttribute('data-theme');
+                    themeToggleText.textContent = 'Dark Mode';
+                    themeToggleIcon.classList.remove('fa-sun');
+                    themeToggleIcon.classList.add('fa-moon');
+                }
+                localStorage.setItem('showstop-theme', theme);
+            }
+            const savedTheme = localStorage.getItem('showstop-theme');
+            if (savedTheme === 'dark') {
+                setTheme('dark');
+            } else {
+                setTheme('light');
+            }
+            if (themeToggleBtn) themeToggleBtn.addEventListener('click', () => {
+                const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+                setTheme(isDark ? 'light' : 'dark');
+            });
+            
+            // Sidebar link close
+            Array.from(document.querySelectorAll('.sidebar-link')).forEach(link => {
+                link.addEventListener('click', closeSidebar);
+            });
+        });
+        
+        // Auth and profile logic (runs immediately)
+        checkAuthState((user) => {
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            currentUser = user;
+            setupUserProfile(user);
+            loadEvents();
+        });
+        function setupUserProfile(user) {
+            const profilePic = document.getElementById('user-profile-pic');
+            if (user.photoURL) {
+                profilePic.innerHTML = `<img src="${user.photoURL}" alt="${user.name}" />`;
+            } else {
+                const initials = user.name ? user.name.split(' ').map(n => n[0]).join('') : 'U';
+                profilePic.textContent = initials;
+            }
+        }
+        document.getElementById('logout-btn').addEventListener('click', async (e) => {
+            e.preventDefault();
+            try {
+                // Close sidebar if open
+                const sidebarMenu = document.getElementById('sidebar-menu');
+                const sidebarOverlay = document.getElementById('sidebar-overlay');
+                if (sidebarMenu && sidebarOverlay) {
+                    sidebarMenu.classList.remove('open');
+                    sidebarOverlay.classList.remove('open');
+                    document.body.style.overflow = '';
+                }
+                await handleLogout();
+                window.location.href = 'login.html';
+            } catch (error) {
+                console.error('Logout failed:', error);
+            }
+        });
+        
+        async function loadEvents() {
+            const eventsGrid = document.getElementById('events-grid');
+            
+            try {
+                currentEvents = await getUpcomingEvents();
+                displayEvents(currentEvents);
+            } catch (error) {
+                console.error('Error loading events:', error);
+                eventsGrid.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p>Failed to load events. Please try again later.</p>
+                    </div>
+                `;
+            }
+        }
+        
+        function displayEvents(events) {
+            const eventsGrid = document.getElementById('events-grid');
+            
+            if (events.length === 0) {
+                eventsGrid.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-calendar-times"></i>
+                        <p>No upcoming events found.</p>
+                        <a href="create-event.html">Create the first event!</a>
+                    </div>
+                `;
+                return;
+            }
+            
+            eventsGrid.innerHTML = '';
+            
+            events.forEach(event => {
+                const eventDate = new Date(event.date);
+                const formattedDate = eventDate.toLocaleDateString('en-US', { 
+                    month: 'short', 
+                    day: 'numeric',
+                    year: 'numeric'
+                });
+                
+                const eventCard = document.createElement('div');
+                eventCard.className = 'event-card';
+                eventCard.innerHTML = `
+                    <div class="event-image-container">
+                        ${event.imageURL ? 
+                            `<img src="${event.imageURL}" alt="${event.name}" class="event-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">` :
+                            `<div class="event-image" style="display: flex; align-items: center; justify-content: center; background-color: #e5e5e6;">
+                                <i class="fas fa-calendar-alt" style="font-size: 48px; color: #999;"></i>
+                            </div>`
+                        }
+                        ${event.imageURL ? 
+                            `<div class="event-image" style="display: none; align-items: center; justify-content: center; background-color: #e5e5e6;">
+                                <i class="fas fa-calendar-alt" style="font-size: 48px; color: #999;"></i>
+                            </div>` : ''
+                        }
+                        <div class="event-date">${formattedDate}</div>
+                    </div>
+                    <div class="event-details">
+                        <h3 class="event-title">${event.name}</h3>
+                        <div class="event-meta">
+                            <div class="event-location">
+                                <i class="fas fa-map-marker-alt" style="font-size: 12px;"></i>
+                                <span>${event.location}</span>
+                            </div>
+                        </div>
+                        <p class="event-description">${event.description || 'No description available'}</p>
+                        <div class="event-footer">
+                            <div>
+                                <div class="event-price">$${event.price.toFixed(2)}</div>
+                                <div class="event-seats">${event.seats} seats available</div>
+                            </div>
+                        </div>
+                        <button class="book-btn" data-event-id="${event.id}">Book Now</button>
+                    </div>
+                `;
+                
+                eventsGrid.appendChild(eventCard);
+            });
+            
+            // Add event listeners to book buttons
+            document.querySelectorAll('.book-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const eventId = e.target.dataset.eventId;
+                    window.location.href = `checkout.html?event=${eventId}`;
+                });
+            });
+        }
+        
+        // Search functionality
+        let searchTimeout;
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(async () => {
+                const searchTerm = e.target.value.trim();
+                if (searchTerm.length === 0) {
+                    displayEvents(currentEvents);
+                    return;
+                }
+                
+                try {
+                    const searchResults = await searchEvents(searchTerm);
+                    displayEvents(searchResults);
+                } catch (error) {
+                    console.error('Search failed:', error);
+                }
+            }, 300);
+        });
+        
+        document.getElementById('search-btn').addEventListener('click', async () => {
+            const searchTerm = document.getElementById('search-input').value.trim();
+            if (searchTerm.length === 0) {
+                displayEvents(currentEvents);
+                return;
+            }
+            
+            try {
+                const searchResults = await searchEvents(searchTerm);
+                displayEvents(searchResults);
+            } catch (error) {
+                console.error('Search failed:', error);
+            }
+        });
+        
+        // Filter functionality
+        document.querySelectorAll('.filter-tag').forEach(tag => {
+            tag.addEventListener('click', () => {
+                // Remove active class from all tags
+                document.querySelectorAll('.filter-tag').forEach(t => t.classList.remove('active'));
+                // Add active class to clicked tag
+                tag.classList.add('active');
+                
+                const filter = tag.dataset.filter;
+                if (filter === 'all') {
+                    displayEvents(currentEvents);
+                } else {
+                    // TODO: Implement category filtering
+                    displayEvents(currentEvents);
+                }
+            });
+        });
+
+        // Modal logic
+        const eventModal = document.getElementById('event-modal');
+        const eventModalOverlay = document.getElementById('event-modal-overlay');
+        const eventModalClose = document.getElementById('event-modal-close');
+        const eventModalContent = document.getElementById('event-modal-content');
+        let currentModalEvent = null;
+
+        function openEventModal(event) {
+            currentModalEvent = event;
+            // Build modal content
+            const eventDate = new Date(event.date);
+            const formattedDate = eventDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            eventModalContent.innerHTML = `
+                <div class="event-modal-image">
+                    ${event.imageURL ? `<img src="${event.imageURL}" alt="${event.name}" style="width:100%;height:100%;object-fit:cover;border-radius:12px;">` : `<div style='display:flex;align-items:center;justify-content:center;width:100%;height:100%;'><i class='fas fa-calendar-alt' style='font-size:48px;color:#999;'></i></div>`}
+                </div>
+                <div class="event-modal-title">${event.name}</div>
+                <div class="event-modal-meta"><i class="fas fa-map-marker-alt"></i> ${event.location} &nbsp;|&nbsp; <i class="fas fa-calendar"></i> ${formattedDate}</div>
+                <div class="event-modal-description">${event.description || 'No description available'}</div>
+                <div class="event-modal-footer">
+                    <div class="event-modal-price">Price: $${event.price.toFixed(2)}</div>
+                    <div class="event-modal-seats">${event.seats} seats available</div>
+                    <label for="event-modal-ticket-count" style="margin-top:12px;display:block;">How many tickets?</label>
+                    <input type="number" id="event-modal-ticket-count" class="form-input" min="1" max="${event.seats}" value="1" style="margin-bottom:8px;width:100%;max-width:120px;">
+                    <button class="event-modal-book-btn" id="event-modal-book-btn">Generate Ticket PDF</button>
+                    <div id="event-modal-ticket-error" style="color:var(--error);font-size:0.98rem;margin-top:6px;"></div>
+                </div>
+            `;
+            eventModal.classList.add('show');
+            eventModalOverlay.classList.add('show');
+            document.body.style.overflow = 'hidden';
+            // Book button logic (actual booking here)
+            document.getElementById('event-modal-book-btn').onclick = async function() {
+                const ticketCount = parseInt(document.getElementById('event-modal-ticket-count').value, 10);
+                const errorDiv = document.getElementById('event-modal-ticket-error');
+                errorDiv.textContent = '';
+                if (!ticketCount || ticketCount < 1 || ticketCount > event.seats) {
+                    errorDiv.textContent = `Please enter a valid number of tickets (1-${event.seats}).`;
+                    return;
+                }
+                // Generate ticket ID
+                const ticketId = Math.random().toString(36).substr(2, 9).toUpperCase();
+                // Prepare ticket HTML
+                const year = new Date().getFullYear();
+                const ticketHtml = `
+<div id='ticket-pdf-content' style="font-family: 'Segoe UI', Arial, sans-serif; background: #f8f9fa; padding: 32px;">
+  <div style="max-width: 480px; margin: auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(67,97,238,0.08); overflow: hidden;">
+    <div style="background: linear-gradient(90deg, #4361ee 0%, #f72585 100%); padding: 24px 0; text-align: center;">
+      <h1 style="color: #fff; margin: 0; font-size: 2rem; letter-spacing: 1px;">ShowStop</h1>
+    </div>
+    <div style="padding: 32px 24px;">
+      <h2 style="color: #4361ee; margin-top: 0;">🎟️ Your Ticket is Confirmed!</h2>
+      <p style="font-size: 1.1rem; color: #333;">Hi <b>${currentUser.name}</b>,</p>
+      <p style="font-size: 1.1rem; color: #333;">
+        Thank you for booking with <b>ShowStop</b>!<br>
+        Here are your ticket details:
+      </p>
+      <div style="background: #e0e7ff; border-radius: 8px; padding: 18px 20px; margin: 18px 0;">
+        <p style="margin: 0; font-size: 1.1rem;"><b>Event:</b> ${event.name}</p>
+        <p style="margin: 0; font-size: 1.1rem;"><b>Date:</b> ${formattedDate}</p>
+        <p style="margin: 0; font-size: 1.1rem;"><b>Location:</b> ${event.location}</p>
+        <p style="margin: 0; font-size: 1.1rem;"><b>Tickets Booked:</b> ${ticketCount}</p>
+        <p style="margin: 0; font-size: 1.1rem;"><b>Ticket ID:</b> <span style="color: #f72585;">${ticketId}</span></p>
+      </div>
+      <p style="color: #555; font-size: 1rem;">Please show this ticket at the event entrance.<br>Enjoy the show!</p>
+      <div style="text-align: center; margin-top: 32px;">
+        <a href="https://your-website.com" style="background: #4361ee; color: #fff; text-decoration: none; padding: 12px 32px; border-radius: 6px; font-weight: 600; font-size: 1.1rem;">View Event</a>
+      </div>
+    </div>
+    <div style="background: #f8f9fa; color: #999; text-align: center; padding: 16px; font-size: 0.95rem;">
+      &copy; ${year} ShowStop. All rights reserved.
+    </div>
+  </div>
+</div>
+`;
+                // Show PDF preview modal
+                showTicketPdfModal(ticketHtml, ticketCount, event, ticketId);
+            };
+        }
+        function closeEventModal() {
+            eventModal.classList.remove('show');
+            eventModalOverlay.classList.remove('show');
+            document.body.style.overflow = '';
+            currentModalEvent = null;
+        }
+        eventModalOverlay.addEventListener('click', closeEventModal);
+        eventModalClose.addEventListener('click', closeEventModal);
+
+        // Show PDF modal and handle confirmation
+        function showTicketPdfModal(ticketHtml, ticketCount, event, ticketId) {
+            // Create modal overlay
+            let pdfModalOverlay = document.createElement('div');
+            pdfModalOverlay.style.position = 'fixed';
+            pdfModalOverlay.style.top = 0;
+            pdfModalOverlay.style.left = 0;
+            pdfModalOverlay.style.width = '100vw';
+            pdfModalOverlay.style.height = '100vh';
+            pdfModalOverlay.style.background = 'rgba(0,0,0,0.45)';
+            pdfModalOverlay.style.zIndex = 4000;
+            pdfModalOverlay.id = 'pdf-modal-overlay';
+            // Create modal
+            let pdfModal = document.createElement('div');
+            pdfModal.style.position = 'fixed';
+            pdfModal.style.top = '50%';
+            pdfModal.style.left = '50%';
+            pdfModal.style.transform = 'translate(-50%, -50%)';
+            pdfModal.style.background = '#fff';
+            pdfModal.style.borderRadius = '16px';
+            pdfModal.style.boxShadow = '0 8px 40px rgba(0,0,0,0.18)';
+            pdfModal.style.zIndex = 4001;
+            pdfModal.style.maxWidth = '520px';
+            pdfModal.style.width = '95vw';
+            pdfModal.style.maxHeight = '90vh';
+            pdfModal.style.overflowY = 'auto';
+            pdfModal.innerHTML = `
+                <div style="padding: 0 0 16px 0;">
+                    <button id="pdf-modal-close" style="float:right;background:none;border:none;font-size:2rem;color:#888;cursor:pointer;">&times;</button>
+                </div>
+                <div id="pdf-ticket-preview">${ticketHtml}</div>
+                <div style="display:flex;gap:12px;justify-content:center;margin:24px 0 8px 0;">
+                    <button id="download-ticket-pdf" style="background:#4361ee;color:#fff;padding:10px 28px;border:none;border-radius:6px;font-weight:600;font-size:1rem;cursor:pointer;">Download PDF</button>
+                    <button id="confirm-ticket-booking" style="background:#28a745;color:#fff;padding:10px 28px;border:none;border-radius:6px;font-weight:600;font-size:1rem;cursor:pointer;">Confirm Booking</button>
+                </div>
+                <div id="pdf-ticket-error" style="color:#dc3545;text-align:center;margin-top:8px;"></div>
+            `;
+            document.body.appendChild(pdfModalOverlay);
+            document.body.appendChild(pdfModal);
+            document.body.style.overflow = 'hidden';
+            // Close modal logic
+            document.getElementById('pdf-modal-close').onclick = closePdfModal;
+            pdfModalOverlay.onclick = closePdfModal;
+            function closePdfModal() {
+                pdfModal.remove();
+                pdfModalOverlay.remove();
+                document.body.style.overflow = '';
+            }
+            // Download PDF logic
+            document.getElementById('download-ticket-pdf').onclick = async function() {
+                const pdfContent = document.getElementById('pdf-ticket-preview');
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'pt', 'a4');
+                await html2canvas(pdfContent, { scale: 2 }).then(canvas => {
+                    const imgData = canvas.toDataURL('image/png');
+                    const pageWidth = pdf.internal.pageSize.getWidth();
+                    const pageHeight = pdf.internal.pageSize.getHeight();
+                    const imgProps = pdf.getImageProperties(imgData);
+                    let pdfWidth = pageWidth - 40;
+                    let pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+                    pdf.addImage(imgData, 'PNG', 20, 20, pdfWidth, pdfHeight);
+                });
+                pdf.save(`ShowStop_Ticket_${ticketId}.pdf`);
+            };
+            // Confirm booking logic
+            document.getElementById('confirm-ticket-booking').onclick = async function() {
+                const errorDiv = document.getElementById('pdf-ticket-error');
+                errorDiv.textContent = '';
+                try {
+                    // Fetch latest event data
+                    const eventRef = doc(db, 'events', event.id);
+                    const eventSnap = await getDoc(eventRef);
+                    if (!eventSnap.exists()) {
+                        errorDiv.textContent = 'Event not found.';
+                        return;
+                    }
+                    const latestSeats = eventSnap.data().seats;
+                    if (latestSeats < ticketCount) {
+                        errorDiv.textContent = `Only ${latestSeats} seats left. Please reduce your ticket count.`;
+                        return;
+                    }
+                    // Atomically decrement seats
+                    await updateDoc(eventRef, {
+                        seats: latestSeats - ticketCount,
+                        updatedAt: new Date()
+                    });
+                    // Record booking (one record with ticketCount)
+                    await addDoc(collection(db, 'bookings'), {
+                        eventId: event.id,
+                        userId: currentUser.uid,
+                        userName: currentUser.name,
+                        userEmail: currentUser.email,
+                        ticketCount,
+                        bookedAt: new Date()
+                    });
+                    closePdfModal();
+                    closeEventModal();
+                    loadEvents();
+                } catch (err) {
+                    errorDiv.textContent = 'Booking failed: ' + (err.message || err);
+                }
+            };
+        }
+    </script>
+</body>
+</html>

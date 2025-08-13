@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Events | ShowStop</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="styles/main.css" rel="stylesheet">
+    <link rel="icon" type="image/png" href="logo.png">
+    <style>
+        /* Use the same header/sidebar CSS as events.html (already inlined or in main.css) */
+        .main-content { padding: 40px 0; }
+        .my-events-title { font-size: 2rem; font-weight: 700; margin-bottom: 20px; }
+        .my-events-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; }
+        .my-event-card { background: var(--bg-color); border: 1px solid var(--border-color); border-radius: var(--border-radius); box-shadow: var(--shadow-sm); overflow: hidden; transition: var(--transition); }
+        .my-event-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+        .my-event-image-container { height: 180px; background: var(--bg-secondary); position: relative; overflow: hidden; }
+        .my-event-image { width: 100%; height: 100%; object-fit: cover; }
+        .my-event-details { padding: 20px; }
+        .my-event-title { font-size: 1.2rem; font-weight: 600; margin-bottom: 8px; color: var(--text-color); }
+        .my-event-meta { font-size: 0.98rem; color: var(--text-light); margin-bottom: 10px; }
+        .my-event-description { font-size: 0.97rem; color: var(--text-light); margin-bottom: 12px; }
+        .my-event-footer { display: flex; justify-content: space-between; align-items: center; }
+        .my-event-price { font-weight: 600; color: var(--primary-color); }
+        .my-event-seats { font-size: 0.97rem; color: var(--text-light); }
+        .my-event-tickets { font-size: 0.97rem; color: var(--accent); font-weight: 600; }
+        .empty-state { text-align: center; padding: 40px 0; grid-column: 1 / -1; }
+        .empty-state i { font-size: 48px; color: var(--text-lighter); margin-bottom: 16px; }
+        .empty-state p { color: var(--text-light); margin-bottom: 16px; }
+        @media (max-width: 700px) { .my-events-list { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <!-- Header & Sidebar (copied from events.html) -->
+    <header>
+        <div class="container header-content">
+            <a href="index.html" class="logo">ShowStop</a>
+            <div class="header-actions">
+                <div id="user-profile-pic" class="user-avatar"></div>
+                <button class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Open menu">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+    <nav class="sidebar-menu" id="sidebar-menu">
+        <div class="sidebar-header">
+            <span class="sidebar-title">Menu</span>
+            <button class="sidebar-close" id="sidebar-close" aria-label="Close menu">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="sidebar-content">
+            <a href="events.html" class="sidebar-link">Browse Events</a>
+            <a href="create-event.html" class="sidebar-link">Create Event</a>
+            <a href="profile.html" class="sidebar-link">My Profile</a>
+            <a href="my-events.html" class="sidebar-link active">My Events</a>
+            <div class="sidebar-divider"></div>
+            <button class="theme-toggle-btn sidebar-theme-toggle" id="theme-toggle-btn">
+                <i class="fas fa-moon"></i> <span id="theme-toggle-text">Dark Mode</span>
+            </button>
+            <button class="sidebar-link logout-btn" id="logout-btn">
+                <i class="fas fa-sign-out-alt"></i> Log Out
+            </button>
+        </div>
+    </nav>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <h1 class="my-events-title">My Events</h1>
+            <div id="my-events-list" class="my-events-list">
+                <div class="loading-container">
+                    <div class="loading-spinner"></div>
+                    <p>Loading your events...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+    <script type="module">
+        import { checkAuthState, handleLogout } from './scripts/auth.js';
+        import { getUserEvents } from './scripts/events.js';
+        // Sidebar/theme logic (same as events.html)
+        document.addEventListener('DOMContentLoaded', () => {
+            const sidebarMenu = document.getElementById('sidebar-menu');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
+            const sidebarClose = document.getElementById('sidebar-close');
+            const themeToggleBtn = document.getElementById('theme-toggle-btn');
+            const themeToggleText = document.getElementById('theme-toggle-text');
+            const themeToggleIcon = themeToggleBtn ? themeToggleBtn.querySelector('i') : null;
+            const htmlEl = document.documentElement;
+            function openSidebar() { if (sidebarMenu && sidebarOverlay) { sidebarMenu.classList.add('open'); sidebarOverlay.classList.add('open'); document.body.style.overflow = 'hidden'; } }
+            function closeSidebar() { if (sidebarMenu && sidebarOverlay) { sidebarMenu.classList.remove('open'); sidebarOverlay.classList.remove('open'); document.body.style.overflow = ''; } }
+            if (mobileMenuToggle) mobileMenuToggle.addEventListener('click', openSidebar);
+            if (sidebarOverlay) sidebarOverlay.addEventListener('click', closeSidebar);
+            if (sidebarClose) sidebarClose.addEventListener('click', closeSidebar);
+            function setTheme(theme) {
+                if (!themeToggleText || !themeToggleIcon) return;
+                if (theme === 'dark') {
+                    htmlEl.setAttribute('data-theme', 'dark');
+                    themeToggleText.textContent = 'Light Mode';
+                    themeToggleIcon.classList.remove('fa-moon');
+                    themeToggleIcon.classList.add('fa-sun');
+                } else {
+                    htmlEl.removeAttribute('data-theme');
+                    themeToggleText.textContent = 'Dark Mode';
+                    themeToggleIcon.classList.remove('fa-sun');
+                    themeToggleIcon.classList.add('fa-moon');
+                }
+                localStorage.setItem('showstop-theme', theme);
+            }
+            const savedTheme = localStorage.getItem('showstop-theme');
+            if (savedTheme === 'dark') { setTheme('dark'); } else { setTheme('light'); }
+            if (themeToggleBtn) themeToggleBtn.addEventListener('click', () => {
+                const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+                setTheme(isDark ? 'light' : 'dark');
+            });
+            Array.from(document.querySelectorAll('.sidebar-link')).forEach(link => {
+                link.addEventListener('click', closeSidebar);
+            });
+        });
+        // Auth/profile logic
+        let currentUser = null;
+        checkAuthState(async (user) => {
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            currentUser = user;
+            setupUserProfile(user);
+            await loadMyEvents(user.uid);
+        });
+        function setupUserProfile(user) {
+            const profilePic = document.getElementById('user-profile-pic');
+            if (user.photoURL) {
+                profilePic.innerHTML = `<img src="${user.photoURL}" alt="${user.name}" />`;
+            } else {
+                const initials = user.name ? user.name.split(' ').map(n => n[0]).join('') : 'U';
+                profilePic.textContent = initials;
+            }
+        }
+        document.getElementById('logout-btn').addEventListener('click', async (e) => {
+            e.preventDefault();
+            const sidebarMenu = document.getElementById('sidebar-menu');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            if (sidebarMenu && sidebarOverlay) {
+                sidebarMenu.classList.remove('open');
+                sidebarOverlay.classList.remove('open');
+                document.body.style.overflow = '';
+            }
+            await handleLogout();
+            window.location.href = 'login.html';
+        });
+        async function loadMyEvents(userId) {
+            const list = document.getElementById('my-events-list');
+            try {
+                console.log('Loading events for userId:', userId);
+                const events = await getUserEvents(userId);
+                console.log('Events loaded:', events);
+                if (!events.length) {
+                    list.innerHTML = `<div class="empty-state"><i class="fas fa-calendar-times"></i><p>You haven't created any events yet.</p><a href='create-event.html'>Create your first event!</a></div>`;
+                    return;
+                }
+                list.innerHTML = '';
+                events.forEach(event => {
+                    const eventDate = new Date(event.date);
+                    const formattedDate = eventDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                    const card = document.createElement('div');
+                    card.className = 'my-event-card';
+                    card.innerHTML = `
+                        <div class="my-event-image-container">
+                            ${event.imageURL ? `<img src="${event.imageURL}" alt="${event.name}" class="my-event-image">` : `<div class='my-event-image' style='display:flex;align-items:center;justify-content:center;background:#e5e5e6;'><i class='fas fa-calendar-alt' style='font-size:48px;color:#999;'></i></div>`}
+                        </div>
+                        <div class="my-event-details">
+                            <div class="my-event-title">${event.name}</div>
+                            <div class="my-event-meta"><i class="fas fa-map-marker-alt"></i> ${event.location} &nbsp;|&nbsp; <i class="fas fa-calendar"></i> ${formattedDate}</div>
+                            <div class="my-event-description">${event.description || 'No description available'}</div>
+                            <div class="my-event-footer">
+                                <span class="my-event-price">$${event.price.toFixed(2)}</span>
+                                <span class="my-event-seats">${event.seats} seats</span>
+                            </div>
+                            <div class="my-event-tickets">Tickets Sold: <span>Coming soon</span></div>
+                        </div>
+                    `;
+                    list.appendChild(card);
+                });
+            } catch (error) {
+                console.error('Error loading user events:', error, 'UserId:', userId);
+                list.innerHTML = `<div class='empty-state'><i class='fas fa-exclamation-triangle'></i><p>Failed to load your events. Please try again later.</p></div>`;
+            }
+        }
+    </script>
+</body>
+</html> 

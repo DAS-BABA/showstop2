@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | ShowStop</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="styles/main.css" rel="stylesheet">
+    <link rel="icon" type="image/png" href="logo.png">
+    <style>
+        .main-content { padding: 40px 0; }
+        .profile-card { max-width: 420px; margin: 0 auto; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: var(--border-radius); box-shadow: var(--shadow-sm); padding: 32px 24px; text-align: center; }
+        .profile-avatar { width: 90px; height: 90px; border-radius: 50%; background: var(--primary-color); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: 700; margin: 0 auto 18px; overflow: hidden; border: 3px solid var(--border-color); }
+        .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .profile-name { font-size: 1.4rem; font-weight: 700; margin-bottom: 8px; color: var(--primary-color); }
+        .profile-email { font-size: 1.05rem; color: var(--text-light); margin-bottom: 18px; }
+        .profile-info-list { list-style: none; padding: 0; margin: 0; text-align: left; }
+        .profile-info-list li { margin-bottom: 12px; font-size: 1.05rem; color: var(--text-color); display: flex; align-items: center; gap: 10px; }
+        .profile-info-list i { color: var(--primary-color); min-width: 22px; text-align: center; }
+        @media (max-width: 500px) { .profile-card { padding: 18px 6px; } .profile-avatar { width: 60px; height: 60px; font-size: 1.5rem; } }
+    </style>
+</head>
+<body>
+    <!-- Header & Sidebar (match events.html) -->
+    <header>
+        <div class="container header-content">
+            <a href="index.html" class="logo">ShowStop</a>
+            <div class="header-actions">
+                <div id="user-profile-pic" class="user-avatar"></div>
+                <button class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Open menu">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+    <nav class="sidebar-menu" id="sidebar-menu">
+        <div class="sidebar-header">
+            <span class="sidebar-title">Menu</span>
+            <button class="sidebar-close" id="sidebar-close" aria-label="Close menu">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="sidebar-content">
+            <a href="events.html" class="sidebar-link">Browse Events</a>
+            <a href="create-event.html" class="sidebar-link">Create Event</a>
+            <a href="profile.html" class="sidebar-link active">My Profile</a>
+            <a href="my-events.html" class="sidebar-link">My Events</a>
+            <div class="sidebar-divider"></div>
+            <button class="theme-toggle-btn sidebar-theme-toggle" id="theme-toggle-btn">
+                <i class="fas fa-moon"></i> <span id="theme-toggle-text">Dark Mode</span>
+            </button>
+            <button class="sidebar-link logout-btn" id="logout-btn">
+                <i class="fas fa-sign-out-alt"></i> Log Out
+            </button>
+        </div>
+    </nav>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <div class="profile-card" id="profile-card">
+                <div class="loading-container">
+                    <div class="loading-spinner"></div>
+                    <p>Loading your profile...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+    <script type="module">
+        import { checkAuthState, handleLogout } from './scripts/auth.js';
+        // Sidebar/theme logic (same as events.html)
+        document.addEventListener('DOMContentLoaded', () => {
+            const sidebarMenu = document.getElementById('sidebar-menu');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
+            const sidebarClose = document.getElementById('sidebar-close');
+            const themeToggleBtn = document.getElementById('theme-toggle-btn');
+            const themeToggleText = document.getElementById('theme-toggle-text');
+            const themeToggleIcon = themeToggleBtn ? themeToggleBtn.querySelector('i') : null;
+            const htmlEl = document.documentElement;
+            function openSidebar() { if (sidebarMenu && sidebarOverlay) { sidebarMenu.classList.add('open'); sidebarOverlay.classList.add('open'); document.body.style.overflow = 'hidden'; } }
+            function closeSidebar() { if (sidebarMenu && sidebarOverlay) { sidebarMenu.classList.remove('open'); sidebarOverlay.classList.remove('open'); document.body.style.overflow = ''; } }
+            if (mobileMenuToggle) mobileMenuToggle.addEventListener('click', openSidebar);
+            if (sidebarOverlay) sidebarOverlay.addEventListener('click', closeSidebar);
+            if (sidebarClose) sidebarClose.addEventListener('click', closeSidebar);
+            function setTheme(theme) {
+                if (!themeToggleText || !themeToggleIcon) return;
+                if (theme === 'dark') {
+                    htmlEl.setAttribute('data-theme', 'dark');
+                    themeToggleText.textContent = 'Light Mode';
+                    themeToggleIcon.classList.remove('fa-moon');
+                    themeToggleIcon.classList.add('fa-sun');
+                } else {
+                    htmlEl.removeAttribute('data-theme');
+                    themeToggleText.textContent = 'Dark Mode';
+                    themeToggleIcon.classList.remove('fa-sun');
+                    themeToggleIcon.classList.add('fa-moon');
+                }
+                localStorage.setItem('showstop-theme', theme);
+            }
+            const savedTheme = localStorage.getItem('showstop-theme');
+            if (savedTheme === 'dark') { setTheme('dark'); } else { setTheme('light'); }
+            if (themeToggleBtn) themeToggleBtn.addEventListener('click', () => {
+                const isDark = htmlEl.getAttribute('data-theme') === 'dark';
+                setTheme(isDark ? 'light' : 'dark');
+            });
+            Array.from(document.querySelectorAll('.sidebar-link')).forEach(link => {
+                link.addEventListener('click', closeSidebar);
+            });
+        });
+        // Auth/profile logic
+        let currentUser = null;
+        checkAuthState((user) => {
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            currentUser = user;
+            setupUserProfile(user);
+        });
+        function setupUserProfile(user) {
+            const profilePic = document.getElementById('user-profile-pic');
+            if (user.photoURL) {
+                profilePic.innerHTML = `<img src="${user.photoURL}" alt="${user.name}" />`;
+            } else {
+                const initials = user.name ? user.name.split(' ').map(n => n[0]).join('') : 'U';
+                profilePic.textContent = initials;
+            }
+            // Profile card
+            const card = document.getElementById('profile-card');
+            card.innerHTML = `
+                <div class="profile-avatar">${user.photoURL ? `<img src='${user.photoURL}' alt='${user.name}' />` : (user.name ? user.name.split(' ').map(n => n[0]).join('') : 'U')}</div>
+                <div class="profile-name">${user.name || 'No Name'}</div>
+                <div class="profile-email"><i class='fas fa-envelope'></i> ${user.email}</div>
+                <ul class="profile-info-list">
+                    <li><i class="fas fa-user"></i> <b>User ID:</b> <span style='word-break:break-all;'>${user.uid}</span></li>
+                </ul>
+            `;
+        }
+        document.getElementById('logout-btn').addEventListener('click', async (e) => {
+            e.preventDefault();
+            const sidebarMenu = document.getElementById('sidebar-menu');
+            const sidebarOverlay = document.getElementById('sidebar-overlay');
+            if (sidebarMenu && sidebarOverlay) {
+                sidebarMenu.classList.remove('open');
+                sidebarOverlay.classList.remove('open');
+                document.body.style.overflow = '';
+            }
+            await handleLogout();
+            window.location.href = 'login.html';
+        });
+    </script>
+</body>
+</html> 
